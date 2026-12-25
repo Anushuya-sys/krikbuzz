@@ -2,6 +2,7 @@ import { config } from './config.js';
 import { createPool } from './db.js';
 import { createApp } from './app.js';
 import { createSimulator } from './simulator.js';
+import { attachRealtime } from './realtime.js';
 
 const db = createPool(config.databaseUrl);
 db.on('error', (err) => console.error('Database error:', err.message));
@@ -12,8 +13,12 @@ const server = createApp({ db, simulator, ...config }).listen(config.port, () =>
   simulator.start();
 });
 
+const realtime = attachRealtime({ server, db, frontendUrl: config.frontendUrl });
+simulator.events.on('ball', (ball) => realtime.broadcast('demo', ball));
+
 const shutdown = () => {
   simulator.stop();
+  realtime.close();
   server.close(() => db.end().then(() => process.exit(0)));
 };
 process.on('SIGINT', shutdown);
