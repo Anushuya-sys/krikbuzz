@@ -1,7 +1,8 @@
 import { EventEmitter } from 'node:events';
 import { withTransaction } from './db.js';
 import { toBallMessage } from './balls.js';
-import { computeScore } from './scoreboard.js';
+import { computeScore, isLegal } from './scoreboard.js';
+import { scoreOver } from './predictions.js';
 import { createDelivery, isInningsOver } from './delivery.js';
 
 const inningsBalls = async (client, matchId, innings) => (await client.query(
@@ -38,13 +39,17 @@ const bowl = async (client, match, random) => {
     Object.values(row),
   );
 
-  const over = isInningsOver(computeScore([...balls, rows[0]]), match.max_overs, target);
-  const finished = over && innings === 2;
+  const all = [...balls, rows[0]];
+  const score = computeScore(all);
+  const inningsOver = isInningsOver(score, match.max_overs, target);
+  const overDone = inningsOver || (isLegal(rows[0]) && score.legalBalls % 6 === 0);
+  if (overDone) await scoreOver(client, { matchId: match.id, innings, over: rows[0].over_no, balls: all });
+  const finished = inningsOver && innings === 2;
   await client.query(
     'UPDATE matches SET next_seq = next_seq + 1, current_innings = $2, status = $3 WHERE id = $1',
-    [match.id, over ? 2 : innings, finished ? 'finished' : 'live'],
+    [match.id, inningsOver ? 2 : innings, finished ? 'finished' : 'live'],
   );
-  return { type: 'ball', ball: toBallMessage(rows[0]), finished };
+  return { type: 'ball', ball: toBallMessage(rows[0]), overDone, finished };
 };
 
 export const createSimulator = ({
@@ -64,6 +69,7 @@ export const createSimulator = ({
     });
     if (result.type === 'reset') events.emit('reset', { matchId });
     else events.emit('ball', result.ball);
+    if (result.overDone || result.type === 'reset') events.emit('leaderboard', { matchId });
     if (result.finished) events.emit('matchEnd', { matchId });
     return result;
   };

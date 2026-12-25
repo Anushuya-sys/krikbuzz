@@ -34,3 +34,9 @@
 Live messages carry `sentAt` (server time in ms). Browser origins must match `FRONTEND_URL`.
 
 With the server running: `npm run test:fanout`
+
+## Predictions
+- `POST /api/matches/:id/predictions` `{ "innings": 1, "over": 3, "bucket": "6-10" }` (auth). 409 if locked or duplicate.
+- `GET /api/matches/:id/leaderboard` returns the top 20 and crowd percentages for the upcoming over.
+- An over is scored on its 6th legal ball, or when the innings ends mid-over.
+- A `leaderboard` WebSocket message is sent after each scored over, new prediction and demo reset.
