@@ -1,21 +1,20 @@
 import express from 'express';
 import cors from 'cors';
 import { authRouter } from './routes/auth.js';
+import { matchesRouter } from './routes/matches.js';
 import { createAuth } from './middleware/auth.js';
 import { errorHandler, notFound } from './errors.js';
 
-export const createApp = ({ db, jwtSecret, frontendUrl }) => {
+export const createApp = ({ db, jwtSecret, frontendUrl, simulator }) => {
   const app = express();
-  const { requireAuth, requireRole } = createAuth({ db, jwtSecret });
+  const auth = createAuth({ db, jwtSecret });
 
   app.use(cors({ origin: frontendUrl }));
   app.use(express.json({ limit: '10kb' }));
 
   app.get('/api/health', (req, res) => res.json({ status: 'ok' }));
   app.use('/api/auth', authRouter({ db, jwtSecret }));
-  app.post('/api/matches/:id/simulate', requireAuth, requireRole('admin'), (req, res) =>
-    res.status(501).json({ error: 'Simulator not implemented yet' }),
-  );
+  app.use('/api/matches', matchesRouter({ db, simulator, ...auth }));
 
   app.use(notFound);
   app.use(errorHandler);

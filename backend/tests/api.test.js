@@ -20,7 +20,7 @@ const db = {
 let server;
 let base;
 before(() => new Promise((resolve) => {
-  server = createApp({ db, jwtSecret: 'test', frontendUrl: 'http://localhost:5173' }).listen(0, () => {
+  server = createApp({ db, jwtSecret: 'test', frontendUrl: 'http://localhost:5173', simulator: { step: async () => null, isRunning: () => false } }).listen(0, () => {
     base = `http://localhost:${server.address().port}/api`;
     resolve();
   });
@@ -53,5 +53,5 @@ test('signup ignores role, login works, admin route is protected', async () => {
   assert.equal((await post('/matches/demo/simulate')).status, 401);
   assert.equal((await post('/matches/demo/simulate', {}, token)).status, 403);
   users[0].role = 'admin';
-  assert.equal((await post('/matches/demo/simulate', {}, token)).status, 501);
+  assert.equal((await post('/matches/demo/simulate', {}, token)).status, 200);
 });

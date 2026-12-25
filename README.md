@@ -14,13 +14,15 @@
     npm run dev
     npm test
 
-## API (Phase 1)
+## API (Phases 1-2)
 | Method | Path | Auth |
 |---|---|---|
 | GET | /api/health | none |
 | POST | /api/auth/signup | none |
 | POST | /api/auth/login | none |
-| POST | /api/matches/:id/simulate | admin (501 until the simulator exists) |
+| GET | /api/matches | none |
+| GET | /api/matches/:id/balls?since= | none |
+| POST | /api/matches/:id/simulate `{ "action": "ball" \| "start" \| "stop" }` | admin |
 
 ## Design notes
 - Roles are read from the database on every request, so a role change applies immediately.

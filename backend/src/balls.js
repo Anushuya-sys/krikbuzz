@@ -1,0 +1,16 @@
+export const toBallMessage = (row) => ({
+  type: 'ball',
+  seq: row.seq,
+  innings: row.innings,
+  over: row.over_no,
+  ball: row.ball_no,
+  batter: row.batter,
+  bowler: row.bowler,
+  runsBatter: row.runs_batter,
+  extras: row.extras,
+  extraType: row.extra_type,
+  isWicket: row.is_wicket,
+  wicketType: row.wicket_type,
+  playerOut: row.player_out,
+  commentary: row.commentary,
+});
