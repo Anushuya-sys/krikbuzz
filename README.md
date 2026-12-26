@@ -43,7 +43,7 @@ Frontend: `VITE_API_URL` and `VITE_WS_URL`.
 |---|---|---|
 | GET | `/api/health` | none |
 | POST | `/api/auth/signup`, `/api/auth/login` | none |
-| GET | `/api/matches`, `/api/matches/:id/balls?since=`, `/api/matches/:id/leaderboard` | none |
+| GET | `/api/matches`, `/api/matches/:id/balls?since=`, `/api/matches/:id/leaderboard`, `/api/matches/:id/scorecard` | none |
 | POST | `/api/matches/:id/predictions`, `/chat`, `/ask` | user |
 | POST | `/api/matches/:id/simulate` `{ "action": "ball" \| "start" \| "stop" }` | admin |
 

@@ -38,6 +38,8 @@ CREATE TABLE IF NOT EXISTS balls (
   UNIQUE (match_id, seq)
 );
 
+ALTER TABLE balls ADD COLUMN IF NOT EXISTS fielder TEXT;
+
 CREATE INDEX IF NOT EXISTS balls_over_idx ON balls (match_id, innings, over_no);
 
 CREATE TABLE IF NOT EXISTS predictions (

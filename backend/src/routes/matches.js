@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { HttpError } from '../errors.js';
 import { toBallMessage } from '../balls.js';
+import { matchScorecard } from '../scorecard.js';
 import { matchScoreboard } from '../scoreboard.js';
 
 export const matchesRouter = ({ db, simulator, requireAuth, requireRole }) => {
@@ -34,6 +35,13 @@ export const matchesRouter = ({ db, simulator, requireAuth, requireRole }) => {
       'SELECT * FROM balls WHERE match_id = $1 AND seq > $2 ORDER BY seq', [req.params.id, Number(since)],
     );
     res.json({ balls: rows.map(toBallMessage) });
+  });
+
+  router.get('/:id/scorecard', async (req, res) => {
+    const { rows: [match] } = await db.query('SELECT * FROM matches WHERE id = $1', [req.params.id]);
+    if (!match) throw new HttpError(404, 'Match not found');
+    const { rows } = await db.query('SELECT * FROM balls WHERE match_id = $1 ORDER BY seq', [match.id]);
+    res.json({ matchId: match.id, innings: matchScorecard(match, rows) });
   });
 
   router.post('/:id/simulate', requireAuth, requireRole('admin'), async (req, res) => {

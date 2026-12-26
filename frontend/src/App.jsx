@@ -7,8 +7,9 @@ import Live from './tabs/Live.jsx';
 import Predict from './tabs/Predict.jsx';
 import Chat from './tabs/Chat.jsx';
 import Ask from './tabs/Ask.jsx';
+import Scorecard from './tabs/Scorecard.jsx';
 
-const TABS = { Live, Predict, Chat, 'Ask AI': Ask };
+const TABS = { Live, Scorecard, Predict, Chat, 'Ask AI': Ask };
 
 function Match({ token, onLogout }) {
   const match = useMatch();
@@ -36,10 +37,10 @@ function Match({ token, onLogout }) {
       <main className="p-4">
         {error && <p role="alert" className="mb-3 text-leather">{error}</p>}
         {Object.entries(TABS).map(([name, View]) => (
-          <div key={name} hidden={tab !== name}><View {...match} token={token} /></div>
+          <div key={name} hidden={tab !== name}><View {...match} token={token} active={tab === name} /></div>
         ))}
       </main>
-      <nav className="fixed inset-x-0 bottom-0 mx-auto grid max-w-md grid-cols-4 bg-board pb-[env(safe-area-inset-bottom)] text-chalk">
+      <nav className="fixed inset-x-0 bottom-0 mx-auto grid max-w-md grid-cols-5 text-sm bg-board pb-[env(safe-area-inset-bottom)] text-chalk">
         {Object.keys(TABS).map((name) => (
           <button key={name} onClick={() => setTab(name)} aria-current={tab === name ? 'page' : undefined}
             className="border-t-4 border-transparent py-3 aria-[current=page]:border-willow">{name}</button>

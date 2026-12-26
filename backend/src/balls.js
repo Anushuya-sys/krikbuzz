@@ -12,5 +12,6 @@ export const toBallMessage = (row) => ({
   isWicket: row.is_wicket,
   wicketType: row.wicket_type,
   playerOut: row.player_out,
+  fielder: row.fielder,
   commentary: row.commentary,
 });

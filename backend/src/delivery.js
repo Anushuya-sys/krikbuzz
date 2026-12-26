@@ -39,13 +39,17 @@ export const createDelivery = ({ balls, battingTeam, bowlingTeam, random = Math.
     runs_batter: 0, extras: 0, extra_type: null, is_wicket: false,
     ...weighted(random),
   };
+  const wicketType = ball.is_wicket ? pick(['bowled', 'caught', 'lbw', 'stumped'], random) : null;
+  const fielder = wicketType === 'caught' ? pick(squads[bowlingTeam].batters, random)
+    : wicketType === 'stumped' ? squads[bowlingTeam].keeper : null;
   return {
     ...ball,
+    fielder,
     over_no: overNo,
     ball_no: (legalBalls % 6) + (isLegal(ball) ? 1 : 0),
     batter,
     bowler: bowlers[(overNo - 1) % bowlers.length],
-    wicket_type: ball.is_wicket ? pick(['bowled', 'caught', 'lbw', 'stumped'], random) : null,
+    wicket_type: wicketType,
     player_out: ball.is_wicket ? batter : null,
   };
 };
