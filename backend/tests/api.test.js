@@ -5,6 +5,7 @@ import { createApp } from '../src/app.js';
 const users = [];
 const db = {
   async query(sql, params) {
+    if (sql === 'SELECT 1') return { rows: [] };
     if (sql.startsWith('INSERT')) {
       const [email, name, password_hash] = params;
       if (users.some((u) => u.email === email)) throw Object.assign(new Error('dup'), { code: '23505' });
@@ -20,7 +21,7 @@ const db = {
 let server;
 let base;
 before(() => new Promise((resolve) => {
-  server = createApp({ db, jwtSecret: 'test', frontendUrl: 'http://localhost:5173', simulator: { step: async () => null, isRunning: () => false } }).listen(0, () => {
+  server = createApp({ db, jwtSecret: 'test', simulator: { step: async () => null, isRunning: () => false } }).listen(0, () => {
     base = `http://localhost:${server.address().port}/api`;
     resolve();
   });

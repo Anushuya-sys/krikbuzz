@@ -1,4 +1,5 @@
 import { config } from './config.js';
+import { createShutdown } from './shutdown.js';
 import { createPool } from './db.js';
 import { createApp } from './app.js';
 import { createSimulator } from './simulator.js';
@@ -25,12 +26,16 @@ const publishChat = (matchId, message) => realtime.broadcast(matchId, message);
 const server = createApp({
   db, simulator, publishLeaderboard, publishChat, moderate: createModerator(gemini),
   answer: createAnswerer(gemini), ...config,
-}).listen(config.port, () => {
+}).listen(config.port, (err) => {
+  if (err) {
+    console.error('Cannot start server:', err.message);
+    process.exit(1);
+  }
   console.log(`API listening on http://localhost:${config.port}`);
   simulator.start();
 });
 
-const realtime = attachRealtime({ server, db, frontendUrl: config.frontendUrl });
+const realtime = attachRealtime({ server, db, allowedOrigins: config.allowedOrigins });
 const commentate = createCommentator({ db, gemini, publish: realtime.broadcast });
 const summarise = createSummariser({ gemini, publish: realtime.broadcast });
 simulator.events.on('ball', (ball) => {
@@ -43,10 +48,6 @@ simulator.events.on('inningsEnd', (ended) => {
 
 simulator.events.on('leaderboard', ({ matchId }) => publishLeaderboard(matchId));
 
-const shutdown = () => {
-  simulator.stop();
-  realtime.close();
-  server.close(() => db.end().then(() => process.exit(0)));
-};
+const shutdown = createShutdown({ simulator, realtime, server, db });
 process.on('SIGINT', shutdown);
 process.on('SIGTERM', shutdown);

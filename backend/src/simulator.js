@@ -106,6 +106,7 @@ export const createSimulator = ({
     events,
     step,
     isRunning: () => running,
+    idle: () => queue,
     start() {
       if (running) return;
       running = true;

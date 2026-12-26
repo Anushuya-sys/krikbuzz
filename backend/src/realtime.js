@@ -1,7 +1,7 @@
 import { WebSocketServer } from 'ws';
 import { createHub } from './hub.js';
 
-export const attachRealtime = ({ server, db, frontendUrl, heartbeatMs = 30000 }) => {
+export const attachRealtime = ({ server, db, allowedOrigins = ['http://localhost:5173'], heartbeatMs = 30000 }) => {
   const wss = new WebSocketServer({ noServer: true, maxPayload: 1024 });
   const hub = createHub({ db });
 
@@ -9,7 +9,7 @@ export const attachRealtime = ({ server, db, frontendUrl, heartbeatMs = 30000 })
     socket.on('error', () => socket.destroy());
     const { pathname, searchParams } = new URL(req.url, 'http://localhost');
     const { origin } = req.headers;
-    if (pathname !== '/ws' || (origin && origin !== frontendUrl)) return socket.destroy();
+    if (pathname !== '/ws' || (origin && !allowedOrigins.includes(origin))) return socket.destroy();
 
     wss.handleUpgrade(req, socket, head, (ws) => {
       ws.on('error', () => ws.terminate());

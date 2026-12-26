@@ -25,7 +25,7 @@ let realtime;
 let host;
 before(async () => {
   server = createApp({ db, jwtSecret: 'test', answer: async () => 'ok' }).listen(0);
-  realtime = attachRealtime({ server, db, frontendUrl: 'http://localhost:5173' });
+  realtime = attachRealtime({ server, db });
   await new Promise((resolve) => server.once('listening', resolve));
   host = `localhost:${server.address().port}`;
 });

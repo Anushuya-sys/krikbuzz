@@ -1,6 +1,6 @@
 import pg from 'pg';
 
-export const createPool = (connectionString) => new pg.Pool({ connectionString });
+export const createPool = (connectionString) => new pg.Pool({ connectionString, connectionTimeoutMillis: 5000 });
 
 export const withTransaction = async (pool, work) => {
   const client = await pool.connect();

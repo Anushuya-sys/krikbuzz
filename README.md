@@ -25,7 +25,7 @@ Open http://localhost:5173. For offline support use `npm run build && npm run pr
 | `PORT` | API port (4000) |
 | `DATABASE_URL` | PostgreSQL connection string |
 | `JWT_SECRET` | Token signing key; use a long random value |
-| `FRONTEND_URL` | Allowed CORS and WebSocket origin |
+| `ALLOWED_ORIGINS` | Comma-separated CORS and WebSocket origins (default `http://localhost:5173`) |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME` | Seeded admin account |
 | `GEMINI_API_KEY` | Needed for chat, commentary and Ask AI |
 | `GEMINI_MODEL` | Gemini model ID |
@@ -75,3 +75,17 @@ Fixes: publish the leaderboard at most once a second, keep crowd counts in Redis
 - Commentary generated while a client is offline is not resent if that client already has the ball.
 - Chat history is not loaded on join.
 - The lock countdown is an estimate.
+
+## Deployment
+`DATABASE_URL` and `JWT_SECRET` are required. `GET /api/health` returns 503 if PostgreSQL is unreachable.
+
+    docker build -t krikbuzz-api backend
+    docker run --env-file prod.env -p 4000:4000 krikbuzz-api
+    docker run --env-file prod.env krikbuzz-api node scripts/init-db.js
+    docker run --env-file prod.env krikbuzz-api node scripts/seed.js
+
+    docker build -t krikbuzz-web --build-arg VITE_API_URL=https://api.example.com --build-arg VITE_WS_URL=wss://api.example.com/ws frontend
+    docker run -p 5173:80 krikbuzz-web
+
+Run `init-db` and `seed` before first use. Inside a container, `localhost` is the container itself, so point `DATABASE_URL` at the database host.
+`VITE_*` values are fixed at build time. Run one API instance, because each instance starts its own simulator.
