@@ -19,9 +19,8 @@ const reset = async (client, matchId) => {
 const bowl = async (client, match, random) => {
   const innings = match.current_innings;
   const balls = await inningsBalls(client, match.id, innings);
-  const target = innings === 2
-    ? computeScore(await inningsBalls(client, match.id, 1)).runs + 1
-    : null;
+  const first = innings === 2 ? await inningsBalls(client, match.id, 1) : [];
+  const target = innings === 2 ? computeScore(first).runs + 1 : null;
   const [battingTeam, bowlingTeam] = innings === 1
     ? [match.team_a, match.team_b]
     : [match.team_b, match.team_a];
@@ -49,7 +48,18 @@ const bowl = async (client, match, random) => {
     'UPDATE matches SET next_seq = next_seq + 1, current_innings = $2, status = $3 WHERE id = $1',
     [match.id, inningsOver ? 2 : innings, finished ? 'finished' : 'live'],
   );
-  return { type: 'ball', ball: toBallMessage(rows[0]), overDone, finished };
+  return {
+    type: 'ball',
+    ball: toBallMessage(rows[0]),
+    overDone,
+    finished,
+    ended: inningsOver && {
+      matchId: match.id,
+      match: { ...match, status: finished ? 'finished' : 'live' },
+      balls: [...first, ...all],
+      finished,
+    },
+  };
 };
 
 export const createSimulator = ({
@@ -70,8 +80,10 @@ export const createSimulator = ({
     if (result.type === 'reset') events.emit('reset', { matchId });
     else events.emit('ball', result.ball);
     if (result.overDone || result.type === 'reset') events.emit('leaderboard', { matchId });
+    if (result.ended) events.emit('inningsEnd', result.ended);
     if (result.finished) events.emit('matchEnd', { matchId });
-    return result;
+    const { ended, ...response } = result;
+    return response;
   };
 
   const step = () => {

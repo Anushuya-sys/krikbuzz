@@ -8,7 +8,7 @@ export const createGemini = ({ apiKey, model }) => {
     contents: prompt,
     config: {
       systemInstruction: system,
-      httpOptions: { timeout: timeoutMs },
+      abortSignal: AbortSignal.timeout(timeoutMs),
       ...(schema && { responseMimeType: 'application/json', responseJsonSchema: schema }),
     },
   });

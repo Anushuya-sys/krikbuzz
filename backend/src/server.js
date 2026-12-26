@@ -5,6 +5,7 @@ import { createSimulator } from './simulator.js';
 import { attachRealtime } from './realtime.js';
 import { createGemini } from './gemini.js';
 import { createModerator } from './moderation.js';
+import { createAnswerer, createCommentator, createSummariser } from './ai.js';
 import { getLeaderboard } from './leaderboard.js';
 
 const db = createPool(config.databaseUrl);
@@ -22,14 +23,23 @@ const gemini = createGemini({ apiKey: config.geminiApiKey, model: config.geminiM
 const publishChat = (matchId, message) => realtime.broadcast(matchId, message);
 
 const server = createApp({
-  db, simulator, publishLeaderboard, publishChat, moderate: createModerator(gemini), ...config,
+  db, simulator, publishLeaderboard, publishChat, moderate: createModerator(gemini),
+  answer: createAnswerer(gemini), ...config,
 }).listen(config.port, () => {
   console.log(`API listening on http://localhost:${config.port}`);
   simulator.start();
 });
 
 const realtime = attachRealtime({ server, db, frontendUrl: config.frontendUrl });
-simulator.events.on('ball', (ball) => realtime.broadcast('demo', ball));
+const commentate = createCommentator({ db, gemini, publish: realtime.broadcast });
+const summarise = createSummariser({ gemini, publish: realtime.broadcast });
+simulator.events.on('ball', (ball) => {
+  realtime.broadcast('demo', ball);
+  commentate('demo', ball);
+});
+simulator.events.on('inningsEnd', (ended) => {
+  summarise(ended).catch((err) => console.error('Summary:', err.message));
+});
 
 simulator.events.on('leaderboard', ({ matchId }) => publishLeaderboard(matchId));
 
