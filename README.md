@@ -40,3 +40,8 @@ With the server running: `npm run test:fanout`
 - `GET /api/matches/:id/leaderboard` returns the top 20 and crowd percentages for the upcoming over.
 - An over is scored on its 6th legal ball, or when the innings ends mid-over.
 - A `leaderboard` WebSocket message is sent after each scored over, new prediction and demo reset.
+
+## Chat
+`POST /api/matches/:id/chat` `{ "text": "..." }` (auth): 201, 422 (abusive), 429 (over 5 per 10 s), 503 (moderation down).
+Set `GEMINI_API_KEY` in `backend/.env`. Without it, or if Gemini fails, messages are rejected rather than sent unchecked.
+Rate limits are kept in memory, so they apply per server instance.

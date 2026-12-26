@@ -3,6 +3,8 @@ import { createPool } from './db.js';
 import { createApp } from './app.js';
 import { createSimulator } from './simulator.js';
 import { attachRealtime } from './realtime.js';
+import { createGemini } from './gemini.js';
+import { createModerator } from './moderation.js';
 import { getLeaderboard } from './leaderboard.js';
 
 const db = createPool(config.databaseUrl);
@@ -16,7 +18,12 @@ const publishLeaderboard = (matchId) => {
     .catch((err) => console.error('Leaderboard:', err.message));
 };
 
-const server = createApp({ db, simulator, publishLeaderboard, ...config }).listen(config.port, () => {
+const gemini = createGemini({ apiKey: config.geminiApiKey, model: config.geminiModel });
+const publishChat = (matchId, message) => realtime.broadcast(matchId, message);
+
+const server = createApp({
+  db, simulator, publishLeaderboard, publishChat, moderate: createModerator(gemini), ...config,
+}).listen(config.port, () => {
   console.log(`API listening on http://localhost:${config.port}`);
   simulator.start();
 });

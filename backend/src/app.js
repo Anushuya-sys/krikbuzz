@@ -3,10 +3,13 @@ import cors from 'cors';
 import { authRouter } from './routes/auth.js';
 import { matchesRouter } from './routes/matches.js';
 import { predictionsRouter } from './routes/predictions.js';
+import { chatRouter } from './routes/chat.js';
+import { createModerator } from './moderation.js';
 import { createAuth } from './middleware/auth.js';
 import { errorHandler, notFound } from './errors.js';
 
-export const createApp = ({ db, jwtSecret, frontendUrl, simulator, publishLeaderboard = () => {} }) => {
+export const createApp = ({ db, jwtSecret, frontendUrl, simulator, publishLeaderboard = () => {},
+  moderate = createModerator(null), publishChat = () => {} }) => {
   const app = express();
   const auth = createAuth({ db, jwtSecret });
 
@@ -18,6 +21,8 @@ export const createApp = ({ db, jwtSecret, frontendUrl, simulator, publishLeader
   app.use('/api/matches', matchesRouter({ db, simulator, ...auth }));
 
   app.use('/api/matches', predictionsRouter({ db, publishLeaderboard, ...auth }));
+
+  app.use('/api/matches', chatRouter({ db, moderate, publishChat, ...auth }));
 
   app.use(notFound);
   app.use(errorHandler);
