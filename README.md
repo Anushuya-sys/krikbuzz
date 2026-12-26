@@ -1,59 +1,77 @@
 # Krikbuzz Live
+Real-time cricket match centre with a looping demo match, predictions, chat and AI.
 
-## Layout
-    backend/   Express API, PostgreSQL schema, seed, tests
-    frontend/  React (Vite) app, added in a later phase
+## Setup
+Needs Node 22+ and PostgreSQL 14+.
 
-## Setup (Node 20+, PostgreSQL 14+)
     createdb krikbuzz
     cd backend
-    cp .env.example .env    # skip if .env exists; set DATABASE_URL, JWT_SECRET, ADMIN_*
+    cp .env.example .env
     npm install
     npm run db:init
     npm run seed
     npm run dev
-    npm test
 
-## API (Phases 1-2)
+    cd ../frontend
+    cp .env.example .env
+    npm install
+    npm run dev
+
+Open http://localhost:5173. For offline support use `npm run build && npm run preview`.
+
+## Environment
+| Backend variable | Purpose |
+|---|---|
+| `PORT` | API port (4000) |
+| `DATABASE_URL` | PostgreSQL connection string |
+| `JWT_SECRET` | Token signing key; use a long random value |
+| `FRONTEND_URL` | Allowed CORS and WebSocket origin |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME` | Seeded admin account |
+| `GEMINI_API_KEY` | Needed for chat, commentary and Ask AI |
+| `GEMINI_MODEL` | Gemini model ID |
+
+Frontend: `VITE_API_URL` and `VITE_WS_URL`.
+
+## Architecture
+- The simulator writes each ball in one transaction, scores finished overs, then emits events.
+- The WebSocket hub broadcasts `ball`, `commentary`, `chat`, `leaderboard` and `summary` messages.
+- PostgreSQL is the source of truth. The server computes scores from stored balls; the client does the same from the balls it receives.
+- A row lock on the match stops a prediction racing the first ball of an over.
+
+## API
 | Method | Path | Auth |
 |---|---|---|
-| GET | /api/health | none |
-| POST | /api/auth/signup | none |
-| POST | /api/auth/login | none |
-| GET | /api/matches | none |
-| GET | /api/matches/:id/balls?since= | none |
-| POST | /api/matches/:id/simulate `{ "action": "ball" \| "start" \| "stop" }` | admin |
+| GET | `/api/health` | none |
+| POST | `/api/auth/signup`, `/api/auth/login` | none |
+| GET | `/api/matches`, `/api/matches/:id/balls?since=`, `/api/matches/:id/leaderboard` | none |
+| POST | `/api/matches/:id/predictions`, `/chat`, `/ask` | user |
+| POST | `/api/matches/:id/simulate` `{ "action": "ball" \| "start" \| "stop" }` | admin |
 
-## Design notes
-- Roles are read from the database on every request, so a role change applies immediately.
-- `matches.next_seq` never resets, so `?since=` stays valid across demo loops.
-- Overs are numbered from 1 in the database and API.
+## Tests
+    cd backend
+    npm test
 
-## WebSocket
-`/ws?matchId=demo&since=<seq>` sends balls after `since` with `replayed: true`, then live balls. Omit `since` for live only.
-Live messages carry `sentAt` (server time in ms). Browser origins must match `FRONTEND_URL`.
+Tests use fake databases and fake AI, so they do not check SQL against PostgreSQL or call Gemini.
 
-With the server running: `npm run test:fanout`
+50-client WebSocket test, with the server running: `npm run test:fanout`. It fails at 1000 ms or more. Set `WS_URL` to test another host.
 
-## Predictions
-- `POST /api/matches/:id/predictions` `{ "innings": 1, "over": 3, "bucket": "6-10" }` (auth). 409 if locked or duplicate.
-- `GET /api/matches/:id/leaderboard` returns the top 20 and crowd percentages for the upcoming over.
-- An over is scored on its 6th legal ball, or when the innings ends mid-over.
-- A `leaderboard` WebSocket message is sent after each scored over, new prediction and demo reset.
+## How reconnect replay works
+The client remembers the last `seq` and reconnects with `?since=<seq>`. The server adds the socket to the room first and buffers live messages, queries later balls, sends them with `replayed: true`, then flushes the buffer, skipping any ball already sent. `seq` never resets between demo loops, and the client also deduplicates by `seq`.
 
-## Chat
-`POST /api/matches/:id/chat` `{ "text": "..." }` (auth): 201, 422 (abusive), 429 (over 5 per 10 s), 503 (moderation down).
-Set `GEMINI_API_KEY` in `backend/.env`. Without it, or if Gemini fails, messages are rejected rather than sent unchecked.
-Rate limits are kept in memory, so they apply per server instance.
+## How AI hallucination is reduced
+- Ask AI sees only a snapshot built from the database and is told to refuse what it cannot answer.
+- Answers and summaries containing a number absent from the snapshot are rejected.
+- Commentary receives only that delivery's data.
 
-## AI
-- Balls broadcast with `commentary: null`; a `commentary` message follows. At most 3 calls run at once; extra balls get none.
-- `POST /api/matches/:id/ask` `{ "question": "..." }` (auth, 5 per 10 s). Answers containing numbers absent from the snapshot are replaced with a refusal. This check does not catch a real number used wrongly.
-- A `summary` message (3 highlights) follows each innings. `ai: false` marks the non-AI fallback.
+This reduces the risk but does not remove it: a real number can be attached to the wrong player, numbers written as words pass, and commentary is not checked.
 
-## Frontend
-    cd frontend
-    cp .env.example .env    # skip if .env exists
-    npm install
-    npm run dev             # http://localhost:5173
-Offline mode and the service worker work only in a production build: `npm run build && npm run preview`.
+## What breaks first at 100,000 fans
+Prediction traffic. Every prediction takes the same match row lock, then recomputes the leaderboard and broadcasts it to every client, so work grows roughly with predictions × clients. Next come chat fan-out, one Node process serving every socket, and reconnect storms replaying balls from PostgreSQL.
+
+Fixes: publish the leaderboard at most once a second, keep crowd counts in Redis, stringify each broadcast once, run several WebSocket nodes behind Redis pub/sub with a single simulator, cache recent balls, and share rate limits.
+
+## Known limits
+- Rate limits and the simulator are per process.
+- Commentary generated while a client is offline is not resent if that client already has the ball.
+- Chat history is not loaded on join.
+- The lock countdown is an estimate.
