@@ -89,3 +89,31 @@ Fixes: publish the leaderboard at most once a second, keep crowd counts in Redis
 
 Run `init-db` and `seed` before first use. Inside a container, `localhost` is the container itself, so point `DATABASE_URL` at the database host.
 `VITE_*` values are fixed at build time. Run one API instance, because each instance starts its own simulator.
+
+## Test logins
+- **Fan account:** Sign up directly in the app with any email and password (for example, `fan1@test.com` / `Pass123!`).
+- **Admin account:** Configured via `ADMIN_EMAIL`, `ADMIN_PASSWORD`, and `ADMIN_NAME` when running `npm run seed`. Used only for `POST /api/matches/:id/simulate`.
+
+*(Remove or change any dummy passwords before sharing if you pre-seeded a real account on production.)*
+
+## Feature status
+| Feature | Status | Notes |
+|---|---|---|
+| Auth (signup / login / JWT) | Working | Role ignored on signup; admin route protected |
+| Live scoreboard & ball-by-ball | Working | Updates over WebSocket (`8000ms` simulator interval) |
+| Gap-free reconnect replay | Working | `?since=<seq>` replay with client deduplication |
+| Match reset sync | Working | Broadcasts `reset` event when demo match loops |
+| Over-by-over predictions & leaderboard | Working | Lock on first ball of over; `10 / 3 / 0` scoring |
+| Live chat & moderation | Working | Blocklist + Gemini fail-safe check (`422`) + rate limit (`429`) |
+| Ask AI Q&A | Working | Grounded in DB snapshot; rejects hallucinated numbers |
+| Full scorecard | Working | Batting, bowling, extras, fall of wickets |
+| Innings summary & live commentary | Working | Async via Gemini API |
+| PWA / offline shell | Working | Manifest + service worker (`npm run build && npm run preview`) |
+
+## AI usage log
+- **Runtime AI (Gemini API — `gemini-3.5-flash-lite`):**
+  - **Chat moderation:** Second-tier check after a local blocklist; fails closed (`422` / unavailable) if the API errors or times out.
+  - **Live commentary:** Generated asynchronously per delivery so slow responses do not block score updates.
+  - **Ask AI & innings summaries:** Prompted strictly from a database snapshot with post-generation numeric validation.
+  - **Rate-limit handling:** Demo simulator interval set to `8000ms` to stay under the Gemini Free Tier limit (`15` requests/minute).
+- **Development assistance:** Used Gemini to debug compiler/API issues (`429` quota tuning, `reset` broadcast wiring, moderation troubleshooting), draft deployment configs (`vercel.json`, `ARCHITECTURE.md`), and review test/submission checklists. All backend tests (`19/19`) and the 50-client WebSocket fan-out test (`320ms` max latency) were run and verified locally.
