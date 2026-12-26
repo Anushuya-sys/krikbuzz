@@ -63,7 +63,7 @@ const bowl = async (client, match, random) => {
 };
 
 export const createSimulator = ({
-  db, matchId = 'demo', intervalMs = 2500, pauseMs = 5000, random = Math.random,
+  db, matchId = 'demo', intervalMs = 8000, pauseMs = 5000, random = Math.random,
 }) => {
   const events = new EventEmitter();
   let queue = Promise.resolve();

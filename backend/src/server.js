@@ -12,7 +12,7 @@ import { getLeaderboard } from './leaderboard.js';
 const db = createPool(config.databaseUrl);
 db.on('error', (err) => console.error('Database error:', err.message));
 
-const simulator = createSimulator({ db });
+const simulator = createSimulator({ db, intervalMs: 8000 });
 let publishing = Promise.resolve();
 const publishLeaderboard = (matchId) => {
   publishing = publishing
@@ -41,6 +41,9 @@ const summarise = createSummariser({ gemini, publish: realtime.broadcast });
 simulator.events.on('ball', (ball) => {
   realtime.broadcast('demo', ball);
   commentate('demo', ball);
+});
+simulator.events.on('reset', ({ matchId }) => {
+  realtime.broadcast(matchId, { type: 'reset' });
 });
 simulator.events.on('inningsEnd', (ended) => {
   summarise(ended).catch((err) => console.error('Summary:', err.message));
