@@ -50,3 +50,10 @@ Rate limits are kept in memory, so they apply per server instance.
 - Balls broadcast with `commentary: null`; a `commentary` message follows. At most 3 calls run at once; extra balls get none.
 - `POST /api/matches/:id/ask` `{ "question": "..." }` (auth, 5 per 10 s). Answers containing numbers absent from the snapshot are replaced with a refusal. This check does not catch a real number used wrongly.
 - A `summary` message (3 highlights) follows each innings. `ai: false` marks the non-AI fallback.
+
+## Frontend
+    cd frontend
+    cp .env.example .env    # skip if .env exists
+    npm install
+    npm run dev             # http://localhost:5173
+Offline mode and the service worker work only in a production build: `npm run build && npm run preview`.
